@@ -12,6 +12,7 @@ class Pengajuan extends Model
     protected $table = 'pengajuan';
 
     protected $primaryKey = 'id_pengajuan';
+    protected $hidden = ['surat'];
 
     protected $fillable = [
         'user_id',

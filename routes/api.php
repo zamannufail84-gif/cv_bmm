@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\AlatController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\PeminjamanController;
+use App\Http\Controllers\Api\PengajuanController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -26,4 +29,21 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Alat
+    Route::get('/alat', [AlatController::class, 'index']);
+    Route::get('/alat/{id}', [AlatController::class, 'show']);
+    Route::get('/alat/{id}/gambar', [AlatController::class, 'gambar']);
+
+    // Pengajuan (permintaan awal peminjam, sebelum di-ACC admin)
+    Route::get('/pengajuan', [PengajuanController::class, 'index']);
+    Route::post('/pengajuan', [PengajuanController::class, 'store']);
+    Route::get('/pengajuan/{id}', [PengajuanController::class, 'show']);
+
+    // Peminjaman (setelah pengajuan disetujui admin)
+    Route::get('/peminjaman', [PeminjamanController::class, 'index']);
+    Route::get('/peminjaman/riwayat', [PeminjamanController::class, 'riwayat']);
+    Route::get('/peminjaman/{id}', [PeminjamanController::class, 'show']);
+    Route::post('/peminjaman/{id}/ajukan-kembali', [PeminjamanController::class, 'ajukanKembali']);
+    Route::post('/peminjaman/{id}/perpanjangan', [PeminjamanController::class, 'ajukanPerpanjangan']);
 });

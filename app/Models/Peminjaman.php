@@ -12,6 +12,7 @@ class Peminjaman extends Model
     protected $table = 'peminjaman';
 
     protected $primaryKey = 'id_peminjaman';
+    protected $hidden = ['surat'];
 
     protected $casts = [
         'harga' => 'integer',
