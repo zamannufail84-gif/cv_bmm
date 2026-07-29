@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\PeminjamanController;
 use App\Http\Controllers\Api\PengajuanController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\TestimoniController;
 
 /*
 |--------------------------------------------------------------------------
@@ -28,6 +29,15 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::get('/alat', [AlatController::class, 'index']);
 Route::get('/alat/{id}', [AlatController::class, 'show']);
 Route::get('/alat/{id}/gambar', [AlatController::class, 'gambar']);
+
+// publik — buat listing di app mobile (tanpa login)
+Route::get('/testimoni', [TestimoniController::class, 'index']);
+
+// butuh login — masukkan di dalam group auth:sanctum yang sudah ada
+Route::middleware('auth:sanctum')->group(function () {
+    // ...route yang sudah ada...
+    Route::post('/testimoni', [TestimoniController::class, 'store']);
+});
 
 // --- Perlu login (kirim header: Authorization: Bearer <token>) ---
 Route::middleware('auth:sanctum')->group(function () {
