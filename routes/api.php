@@ -22,6 +22,13 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+// Katalog alat bisa dilihat siapa saja tanpa login (landing page,
+// katalog publik) -- sama seperti perilaku di website. Yang butuh
+// login cuma proses pengajuan/peminjamannya, bukan lihat daftarnya.
+Route::get('/alat', [AlatController::class, 'index']);
+Route::get('/alat/{id}', [AlatController::class, 'show']);
+Route::get('/alat/{id}/gambar', [AlatController::class, 'gambar']);
+
 // --- Perlu login (kirim header: Authorization: Bearer <token>) ---
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', function (Request $request) {
@@ -29,11 +36,6 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
-
-    // Alat
-    Route::get('/alat', [AlatController::class, 'index']);
-    Route::get('/alat/{id}', [AlatController::class, 'show']);
-    Route::get('/alat/{id}/gambar', [AlatController::class, 'gambar']);
 
     // Pengajuan (permintaan awal peminjam, sebelum di-ACC admin)
     Route::get('/pengajuan', [PengajuanController::class, 'index']);

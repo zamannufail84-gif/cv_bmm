@@ -12,7 +12,26 @@ class Peminjaman extends Model
     protected $table = 'peminjaman';
 
     protected $primaryKey = 'id_peminjaman';
-    protected $hidden = ['surat'];
+
+    // Kolom-kolom ini berisi data gambar mentah (MEDIUMBLOB), bukan teks.
+    // Kalau ikut di-serialize ke JSON (mis. response()->json()), hasilnya
+    // akan gagal encode dengan error "Malformed UTF-8 characters" karena
+    // isinya bukan string UTF-8 yang valid. Gambar diakses lewat endpoint
+    // terpisah: /peminjaman/gambar/{id}/{jenis} (lihat accessor di bawah).
+    protected $hidden = [
+        'surat',
+        'foto_proses',
+        'foto_dipinjam',
+        'foto_pengecekan',
+        'foto_pengembalian',
+    ];
+
+    protected $appends = [
+        'foto_proses_url',
+        'foto_dipinjam_url',
+        'foto_pengecekan_url',
+        'foto_pengembalian_url',
+    ];
 
     protected $casts = [
         'harga' => 'integer',
@@ -70,6 +89,37 @@ class Peminjaman extends Model
         $sudahMasukPeriode = now()->startOfDay()->gte($batasMulai);
 
         return $sudahMasukPeriode && is_null($this->status_perpanjangan);
+    }
+
+    protected function urlGambar(string $jenis): ?string
+    {
+        $kolom = 'foto_' . $jenis;
+
+        if (empty($this->attributes[$kolom] ?? null)) {
+            return null;
+        }
+
+        return route('gambar.peminjaman', ['id' => $this->id_peminjaman, 'jenis' => $jenis]);
+    }
+
+    public function getFotoProsesUrlAttribute(): ?string
+    {
+        return $this->urlGambar('proses');
+    }
+
+    public function getFotoDipinjamUrlAttribute(): ?string
+    {
+        return $this->urlGambar('dipinjam');
+    }
+
+    public function getFotoPengecekanUrlAttribute(): ?string
+    {
+        return $this->urlGambar('pengecekan');
+    }
+
+    public function getFotoPengembalianUrlAttribute(): ?string
+    {
+        return $this->urlGambar('pengembalian');
     }
 
     public function user()
