@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminDashboardController;
 use App\Http\Controllers\Api\AlatController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\PeminjamanController;
@@ -48,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Pengajuan (permintaan awal peminjam, sebelum di-ACC admin)
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index']);
     Route::get('/pengajuan', [PengajuanController::class, 'index']);
     Route::post('/pengajuan', [PengajuanController::class, 'store']);
     Route::get('/pengajuan/{id}', [PengajuanController::class, 'show']);
