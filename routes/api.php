@@ -73,6 +73,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/admin/pengajuan', [PengajuanController::class, 'adminIndex']);
         Route::post('/admin/pengajuan/{id}/setujui', [PengajuanController::class, 'setujui']);
         Route::post('/admin/pengajuan/{id}/tolak', [PengajuanController::class, 'tolak']);
+
+        // Peminjaman aktif & validasi pengajuan perpanjangan -- khusus admin.
+        Route::get('/admin/peminjaman', [PeminjamanController::class, 'adminIndex']);
+        Route::post('/admin/peminjaman/{id}/perpanjangan/setujui', [PeminjamanController::class, 'setujuiPerpanjangan']);
+        Route::post('/admin/peminjaman/{id}/perpanjangan/tolak', [PeminjamanController::class, 'tolakPerpanjangan']);
     });
 
     // Peminjaman (setelah pengajuan disetujui admin)

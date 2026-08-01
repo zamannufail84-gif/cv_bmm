@@ -118,4 +118,150 @@ class PeminjamanController extends Controller
             'peminjaman' => $peminjaman,
         ]);
     }
+
+    // ================== ADMIN ==================
+    // Versi API dari halaman "Peminjaman Aktif" milik admin (Gambar 3.44 /
+    // 4.22 di laporan akhir) -- admin memantau seluruh peminjaman yang
+    // sedang berlangsung dan memvalidasi pengajuan perpanjangan waktu
+    // peminjaman yang diajukan peminjam.
+
+    /**
+     * Seluruh peminjaman yang belum selesai, dari semua peminjam,
+     * terbaru dulu. Dipakai halaman "Peminjaman Aktif" di app Flutter
+     * admin.
+     */
+    public function adminIndex()
+    {
+        $peminjaman = Peminjaman::with(['alat:id_alat,nama_alat', 'user:id_users,name,no_hp'])
+            ->whereNotIn('status', ['selesai'])
+            ->latest()
+            ->get();
+
+        return response()->json($peminjaman);
+    }
+
+    /**
+     * Admin menyetujui pengajuan perpanjangan: tanggal kembali diganti
+     * dengan tanggal kembali baru yang diajukan peminjam, status
+     * perpanjangan jadi "disetujui", lalu kirim WhatsApp ke peminjam.
+     */
+    public function setujuiPerpanjangan($id)
+    {
+        $peminjaman = Peminjaman::with(['user', 'alat'])->findOrFail($id);
+
+        if ($peminjaman->status_perpanjangan !== 'diajukan') {
+            return response()->json([
+                'message' => 'Tidak ada pengajuan perpanjangan yang menunggu konfirmasi untuk peminjaman ini.',
+            ], 422);
+        }
+
+        $peminjaman->update([
+            'tgl_kembali' => $peminjaman->tgl_kembali_baru,
+            'status_perpanjangan' => 'disetujui',
+        ]);
+
+        $nomor = $peminjaman->user->no_hp ?? null;
+
+        if ($nomor) {
+            $nomor = $this->formatNomorWhatsapp($nomor);
+
+            $pesan =
+                "Halo {$peminjaman->user->name}, pengajuan perpanjangan waktu peminjaman Anda telah DISETUJUI.\n\n" .
+                "Nama Alat: " . ($peminjaman->alat->nama_alat ?? '-') . "\n" .
+                "Tanggal Kembali Baru: {$peminjaman->tgl_kembali}\n\n" .
+                "CV Bio Mitra Mandiri";
+
+            $this->kirimWhatsapp($nomor, $pesan);
+        }
+
+        return response()->json([
+            'message' => 'Perpanjangan disetujui dan WhatsApp dikirim ke peminjam.',
+            'peminjaman' => $peminjaman->fresh(),
+        ]);
+    }
+
+    /**
+     * Admin menolak pengajuan perpanjangan, dengan alasan opsional yang
+     * disertakan pada notifikasi WhatsApp ke peminjam. Tanggal kembali
+     * lama tidak berubah.
+     */
+    public function tolakPerpanjangan(Request $request, $id)
+    {
+        $peminjaman = Peminjaman::with(['user', 'alat'])->findOrFail($id);
+
+        if ($peminjaman->status_perpanjangan !== 'diajukan') {
+            return response()->json([
+                'message' => 'Tidak ada pengajuan perpanjangan yang menunggu konfirmasi untuk peminjaman ini.',
+            ], 422);
+        }
+
+        $keterangan = $request->input('keterangan');
+
+        $peminjaman->update([
+            'status_perpanjangan' => 'ditolak',
+        ]);
+
+        $nomor = $peminjaman->user->no_hp ?? null;
+
+        if ($nomor) {
+            $nomor = $this->formatNomorWhatsapp($nomor);
+
+            $pesan =
+                "Halo {$peminjaman->user->name}, mohon maaf pengajuan perpanjangan waktu peminjaman Anda DITOLAK.\n\n" .
+                "Nama Alat: " . ($peminjaman->alat->nama_alat ?? '-') . "\n" .
+                "Tanggal Kembali: {$peminjaman->tgl_kembali}\n" .
+                ($keterangan ? "Alasan: {$keterangan}\n\n" : "\n") .
+                "Silakan hubungi admin untuk informasi lebih lanjut.\n\n" .
+                "CV Bio Mitra Mandiri";
+
+            $this->kirimWhatsapp($nomor, $pesan);
+        }
+
+        return response()->json([
+            'message' => 'Perpanjangan ditolak dan WhatsApp dikirim ke peminjam.',
+            'peminjaman' => $peminjaman->fresh(),
+        ]);
+    }
+
+    // ================== WHATSAPP ==================
+    // Sengaja diduplikasi dari Controllers\PengajuanController (lihat
+    // Api\PengajuanController) supaya konsisten dengan pola yang sudah
+    // dipakai di controller-controller lain pada project ini.
+
+    private function formatNomorWhatsapp($nomor)
+    {
+        $nomor = preg_replace('/[^0-9]/', '', $nomor);
+
+        if (substr($nomor, 0, 1) == '0') {
+            $nomor = '62' . substr($nomor, 1);
+        }
+
+        return $nomor;
+    }
+
+    private function kirimWhatsapp($nomor, $pesan)
+    {
+        $token = env('FONNTE_TOKEN');
+
+        $curl = curl_init();
+
+        curl_setopt_array($curl, [
+            CURLOPT_URL => 'https://api.fonnte.com/send',
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => [
+                'target' => $nomor,
+                'message' => $pesan,
+            ],
+            CURLOPT_HTTPHEADER => [
+                "Authorization: $token"
+            ],
+        ]);
+
+        $response = curl_exec($curl);
+
+        curl_close($curl);
+
+        return $response;
+    }
 }
